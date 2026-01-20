@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openfisca-paraguay-data"
+version = "0.1.0"
+description = "Data processing for OpenFisca Paraguay"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "openfisca-paraguay",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[tool.setuptools.packages.find]
+include = ["openfisca_paraguay_data*"]
+
+[tool.ruff]
+target-version = "py311"
+format.docstring-code-line-length = 72
+format.docstring-code-format = true
+lint.select = ["ALL"]
+lint.ignore = [
+    "ANN", "COM812", "D101", "D102", "D104", "E501", "ERA001", "F403", "F405", "FIX002",
+    "I001", "ISC001", "N801", "N805", "N806", "PLR0913", "PLR2004", "PTH100", "PTH118",
+    "PTH120", "PTH123", "ARG002", "D100", "RET504", "INP001", "FIX004", "D107", "RUF001",
+    "RUF003", "RUF012", "S101", "SLF001", "TD002", "TD003",
+]
+lint.pydocstyle.convention = "google"
