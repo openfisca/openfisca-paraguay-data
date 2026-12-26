@@ -729,15 +729,15 @@ wheels = [
 
 [[package]]
 name = "openfisca-paraguay"
-version = "0.5.5"
+version = "0.5.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "openfisca-core", version = "46.0.4", source = { registry = "https://pypi.org/simple" }, extra = ["web-api"], marker = "python_full_version >= '3.15'" },
     { name = "openfisca-core", version = "46.1.1", source = { registry = "https://pypi.org/simple" }, extra = ["web-api"], marker = "python_full_version < '3.15'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ec/5c/959d19e9308d674256931332e02d81f2075064410229acdc3906a65a5311/openfisca_paraguay-0.5.5.tar.gz", hash = "sha256:d2d410eb2740028a96c7f584041b39e1da5e705a7d1c2e1117f11738058ca322", size = 30025, upload-time = "2026-12-26T11:09:43.617Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/3f/5c9be48cde79f4fe6de97f79c52ca6be8c45141057e230ba027cdcd63b54/openfisca_paraguay-0.5.6.tar.gz", hash = "sha256:5b19cf6f98209c8865a42b03237e205aaaf304cbc3af58fae52bef873d20a045", size = 30677, upload-time = "2026-12-26T12:16:08.775Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/68/16/45e8eff4a3ab1a63284e08ff5fa7f442ebf9f979ed404b99e160b5d1ec94/openfisca_paraguay-0.5.5-py3-none-any.whl", hash = "sha256:32dec138265a3a2356ba1d0205b3646d3572d7e61187695e9a547c3a00e316a1", size = 40633, upload-time = "2026-12-26T11:09:42.761Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/d1/fec47fd39c47ab3c517d6fe03321c8c2127ce74ecb96db6c82cff8b02d95/openfisca_paraguay-0.5.6-py3-none-any.whl", hash = "sha256:40968cce158b4df6103b43f64c75777d5e4c817bbd337d834baa6d054e49d8ee", size = 41616, upload-time = "2026-12-26T12:16:07.886Z" },
 ]
 
 [[package]]
@@ -763,7 +763,7 @@ dev = [
 requires-dist = [
     { name = "click" },
     { name = "openfisca-data-manager", specifier = ">=7.7,<8" },
-    { name = "openfisca-paraguay", specifier = ">=0.5.5,<0.6" },
+    { name = "openfisca-paraguay", specifier = ">=0.5.6,<0.6" },
     { name = "openfisca-policy", specifier = ">=7.2,<8" },
     { name = "openpyxl" },
     { name = "pandas" },
