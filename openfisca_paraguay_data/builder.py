@@ -12,6 +12,7 @@ from openfisca_paraguay_data.tools import (
     get_available_periods,
     get_ephc_data,
     get_latest_period,
+    period_to_openfisca,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -86,10 +87,10 @@ def build_input_dataframes(period: str, store: bool = True) -> dict[str, pd.Data
     hogar_df = persona_df[["hogar_id"]].drop_duplicates().reset_index(drop=True)
 
     # Add any hogar-level variables from EPHC
-    for ephc_var, (openfisca_var, entity, transform) in EPHC_TO_OPENFISCA.items():
+    for ephc_var, (openfisca_var, entity, _transform) in EPHC_TO_OPENFISCA.items():
         if entity == "hogar" and ephc_var in df.columns:
             # Get first value per household
-            hogar_values = df.groupby("COD_HOGAR")[ephc_var].first()
+            hogar_values = df.groupby(df["COD_HOGAR"].astype(str))[ephc_var].first()
             hogar_codes = hogar_df["hogar_id"].map(
                 {v: k for k, v in hogar_id_map.items()}
             )
@@ -117,8 +118,6 @@ def build_input_dataframes(period: str, store: bool = True) -> dict[str, pd.Data
         logger.info(f"Storing dataframes as parquet files for period {period}")
 
         # Convert to OpenFisca period format for storage
-        from openfisca_paraguay_data.tools import period_to_openfisca
-
         openfisca_period = period_to_openfisca(period)
 
         for entity, entity_df in input_dataframe_by_entity.items():
@@ -167,8 +166,8 @@ def build_dataframes(period, store=True):
             try:
                 build_input_dataframes(period=p, store=store)
                 logger.info(f"✓ Period {p} processed")
-            except Exception as e:
-                logger.error(f"✗ Error processing period {p}: {e}")
+            except Exception:
+                logger.exception(f"✗ Error processing period {p}")
                 raise
 
         logger.info("\nAll periods processed successfully.")
@@ -181,7 +180,7 @@ def build_dataframes(period, store=True):
                 f"Processing anyway..."
             )
 
-        input_dataframe_by_entity = build_input_dataframes(period=period, store=store)
+        build_input_dataframes(period=period, store=store)
         logger.info("Input dataframes built successfully")
 
 

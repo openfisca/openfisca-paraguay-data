@@ -755,6 +755,7 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
+    { name = "pytest" },
     { name = "ruff" },
 ]
 
@@ -766,6 +767,7 @@ requires-dist = [
     { name = "openfisca-policy", specifier = ">=7.2,<8" },
     { name = "openpyxl" },
     { name = "pandas" },
+    { name = "pytest", marker = "extra == 'dev'" },
     { name = "ruff", marker = "extra == 'dev'" },
 ]
 provides-extras = ["dev"]

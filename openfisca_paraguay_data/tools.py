@@ -66,13 +66,13 @@ def get_available_periods():
                         year = f"20{year_short}"
                         period = f"{year}-Q{quarter}"
                         periods.append(period)
-            except Exception as e:
+            except (AttributeError, ValueError) as e:
                 logger.warning(f"Could not parse sheet name '{sheet}': {e}")
                 continue
 
         return sorted(periods)
 
-    except Exception as e:
+    except Exception:
         logger.exception("Error reading available periods")
         return []
 
@@ -94,17 +94,12 @@ def period_to_openfisca(period):
         period (str): Period in format 'YYYY-QN' (e.g., '2024-Q3')
 
     Returns:
-        str: OpenFisca period format (e.g., 'quarter:2024-07' for Q3)
+        str: OpenFisca annual period (e.g., '2024' for '2024-Q3')
     """
-    try:
-        # Extract year from period (OpenFisca works with years for annual data)
-        if "-" in period:
-            year = period.split("-")[0]
-            return year
-        return period
-    except Exception as e:
-        logger.exception(f"Error converting period '{period}' to OpenFisca format")
-        return period
+    # Extract year from period (OpenFisca works with years for annual data)
+    if "-" in period:
+        return period.split("-")[0]
+    return period
 
 
 def period_to_sheet_name(period):
@@ -126,12 +121,12 @@ def period_to_sheet_name(period):
             # Format: '24-3'
             year, quarter = period.split("-")
 
-        q_to_roman = {"1": "I", "2": "II", "3": "III", "4": "IV"}
-        quarter_roman = q_to_roman.get(quarter, quarter)
-        return f"{year}-{quarter_roman}"
-    except Exception as e:
+    except ValueError:
         logger.exception(f"Error converting period '{period}' to sheet name")
         return period
+    q_to_roman = {"1": "I", "2": "II", "3": "III", "4": "IV"}
+    quarter_roman = q_to_roman.get(quarter, quarter)
+    return f"{year}-{quarter_roman}"
 
 
 def get_ephc_data(period):
@@ -150,9 +145,8 @@ def get_ephc_data(period):
 
     try:
         df = pd.read_excel(file_path, sheet_name=sheet_name)
-        logger.info(f"Loaded {len(df)} records with {len(df.columns)} columns")
-        return df
-
-    except Exception as e:
+    except Exception:
         logger.exception(f"Error loading data for period {period}")
         raise
+    logger.info(f"Loaded {len(df)} records with {len(df.columns)} columns")
+    return df

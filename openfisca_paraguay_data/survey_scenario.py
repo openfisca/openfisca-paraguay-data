@@ -1,7 +1,7 @@
 import logging
 
-from openfisca_core.reforms import Reform  # type: ignore
-from openfisca_core.taxbenefitsystems import TaxBenefitSystem  # type: ignore
+from openfisca_core.reforms import Reform
+from openfisca_core.taxbenefitsystems import TaxBenefitSystem
 from openfisca_core.simulations import Simulation
 from openfisca_core.populations import Population
 from openfisca_data_manager.config.paths import default_config_files_directory
@@ -191,7 +191,7 @@ class EHPCSurveyScenario(ReformScenario):
                         try:
                             # Use casting to avoid int/float mismatch if needed, but usually safe
                             simulation.set_input(col, target_period, df[col].values)
-                        except Exception:
-                            pass  # logger.warning(f"Could not set {col}: {e}")
+                        except (ValueError, TypeError) as e:
+                            logger.warning(f"Could not set {col}: {e}")
 
         return simulation

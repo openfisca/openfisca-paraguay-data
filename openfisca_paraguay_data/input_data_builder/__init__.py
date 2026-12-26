@@ -5,14 +5,13 @@ from EPHC survey data for use with OpenFisca Paraguay.
 """
 
 import logging
-from pathlib import Path
 
 import pandas as pd
 from openfisca_paraguay import ParaguayTaxBenefitSystem
 from openfisca_data_manager.core.input_data import set_table_in_survey
 
 from openfisca_paraguay_data.builder import build_input_dataframes
-from openfisca_paraguay_data.tools import get_available_periods, get_latest_period
+from openfisca_paraguay_data.tools import get_latest_period
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -84,7 +83,7 @@ def build_input_output_dataframes(
 
         for col in df.columns:
             # Skip ID and role columns
-            if col.endswith("_id") or col.endswith("_index") or col.endswith("_role"):
+            if col.endswith(("_id", "_index", "_role")):
                 continue
 
             # Check if variable exists in tax-benefit system
@@ -103,11 +102,7 @@ def build_input_output_dataframes(
                 input_variables_to_keep.append(col)
 
         # Update input dataframe to only keep input variables
-        id_cols = [
-            c
-            for c in df.columns
-            if c.endswith("_id") or c.endswith("_index") or c.endswith("_role")
-        ]
+        id_cols = [c for c in df.columns if c.endswith(("_id", "_index", "_role"))]
         input_dataframe_by_entity[entity] = df[id_cols + input_variables_to_keep].copy()
         output_dataframe_by_entity[entity] = output_df
 

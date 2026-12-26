@@ -10,7 +10,11 @@ EPHC_TO_OPENFISCA = {
     # Income
     "B01REC": ("salario_bruto", "persona", None),  # Primary job income
     # Identifiers and structure
-    "COD_HOGAR": ("hogar_id", "hogar", None),  # Household identifier
+    "COD_HOGAR": (
+        "cod_hogar",
+        "hogar",
+        None,
+    ),  # Survey household code (numeric hogar_id is built from it)
     "P03": ("hogar_role_code", "persona", None),  # Relationship to household head
     # Survey metadata
     "FEX": ("peso", "persona", None),  # Population weight / expansion factor
@@ -74,7 +78,7 @@ if __name__ == "__main__":
         print(f"  {ephc:15} -> {openfisca:25} ({entity})")
 
     print("\nVariables by entity:")
-    for entity, vars in get_input_variables_by_entity().items():
+    for entity, variables in get_input_variables_by_entity().items():
         print(f"\n{entity}:")
-        for ephc, openfisca in vars:
+        for ephc, openfisca in variables:
             print(f"  {ephc} -> {openfisca}")

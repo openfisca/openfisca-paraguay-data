@@ -11,6 +11,7 @@ import logging
 import sys
 
 import pandas as pd
+from openfisca_paraguay import ParaguayTaxBenefitSystem
 
 from openfisca_paraguay_data.input_data_builder.builder import build_annual_survey_data
 from openfisca_paraguay_data.survey_scenario import EHPCSurveyScenario
@@ -35,8 +36,6 @@ def run_survey_scenario(period: int = 2025):
     logger.info("\nStep 1: Loading EPHC survey data")
     logger.info("Note: Survey data provides only inputs, not target outputs.")
     logger.info("All tax/benefit calculations will be done by OpenFisca.")
-
-    from openfisca_paraguay import ParaguayTaxBenefitSystem
 
     tbs = ParaguayTaxBenefitSystem()
 
@@ -88,7 +87,7 @@ def run_survey_scenario(period: int = 2025):
                 values = simulation.calculate(var_name, period_str)
                 results[var_name] = values
                 logger.info(f"  ✓ {var_name}: calculated {len(values)} values")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — report and continue with the other variables
                 logger.warning(f"  ✗ {var_name}: {e}")
         else:
             logger.debug(f"  - {var_name}: not in tax-benefit system")
@@ -115,7 +114,7 @@ def compute_aggregate_statistics(input_df: dict[str, pd.DataFrame]):
     Args:
         input_df: Dictionary of input dataframes by entity
     """
-    logger.info("\n" + "=" * 60)
+    logger.info("\n%s", "=" * 60)
     logger.info("Survey Data Statistics")
     logger.info("-" * 60)
 
@@ -154,8 +153,8 @@ if __name__ == "__main__":
     try:
         compute_aggregate_statistics(input_df)
         logger.info("\n✓ Statistics computed successfully")
-    except Exception as e:
-        logger.error(f"\n✗ Error computing statistics: {e}")
+    except Exception:
+        logger.exception("\n✗ Error computing statistics")
         raise
 
     logger.info("\nAll operations completed successfully.")

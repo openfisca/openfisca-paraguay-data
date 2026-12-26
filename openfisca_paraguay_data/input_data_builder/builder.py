@@ -68,11 +68,7 @@ def build_survey_data(
         for entity, df in input_dataframe_by_entity.items():
             # Get data columns (exclude IDs and role indices)
             data_cols = [
-                c
-                for c in df.columns
-                if not (
-                    c.endswith("_id") or c.endswith("_index") or c.endswith("_role")
-                )
+                c for c in df.columns if not (c.endswith(("_id", "_index", "_role")))
             ]
 
             # Check which variables are in TBS
@@ -193,10 +189,7 @@ def build_annual_survey_data(
                 c
                 for c in df.columns
                 if not (
-                    c.endswith("_id")
-                    or c.endswith("_index")
-                    or c.endswith("_role")
-                    or c in ["quarter", "period"]
+                    c.endswith(("_id", "_index", "_role")) or c in ["quarter", "period"]
                 )
             ]
             in_tbs = [c for c in data_cols if c in tbs_variables]
