@@ -1,1 +1,132 @@
-# openfisca-paraguay-data
+# OpenFisca Paraguay Data
+
+This package processes Paraguay's EPHC (Encuesta Permanente de Hogares Continua) survey data and generates input files for OpenFisca Paraguay simulations.
+
+## Overview
+
+The package reads quarterly EPHC data from Excel files and creates parquet files compatible with `openfisca-data-manager`, mapping EPHC variables to OpenFisca Paraguay input variables.
+
+## Installation
+
+```bash
+cd /home/benjello/projets/openfisca-paraguay-data
+pip install -e .
+```
+
+## Configuration
+
+The EPHC data file path is configured in `~/.config/openfisca-data-manager/raw_data.ini`:
+
+```ini
+[paraguay]
+ehpc = /home/benjello/data/paraguay/ephc/3 EPHC_22-I to 25-III.xlsx
+```
+
+## Usage
+
+### Command Line
+
+Process the latest quarter:
+```bash
+python -m openfisca_paraguay_data.builder
+```
+
+Process a specific quarter:
+```bash
+python -m openfisca_paraguay_data.builder --period 2022-Q1
+```
+
+Process all available quarters:
+```bash
+python -m openfisca_paraguay_data.builder --period all
+```
+
+### Python API
+
+```python
+from openfisca_paraguay_data import (
+    get_available_periods,
+    get_latest_period,
+    get_ephc_data,
+    build_input_dataframes,
+)
+
+# List available periods
+periods = get_available_periods()
+print(f"Available periods: {periods}")
+
+# Get latest period
+latest = get_latest_period()
+print(f"Latest period: {latest}")
+
+# Load EPHC data for a specific period
+df = get_ephc_data("2022-Q1")
+print(f"Loaded {len(df)} records")
+
+# Build and store input dataframes
+input_dfs = build_input_dataframes(period="2022-Q1", store=True)
+print(f"Created dataframes for entities: {list(input_dfs.keys())}")
+```
+
+## Variable Mappings
+
+The package maps EPHC survey variables to OpenFisca Paraguay input variables:
+
+| EPHC Variable | OpenFisca Variable | Entity | Description |
+|---------------|-------------------|--------|-------------|
+| P02 | edad | Persona | Age in years |
+| P06 | sexo | Persona | Sex (1=Male, 6=Female) |
+| B01REC | salario_bruto | Persona | Primary job income (monthly) |
+| COD_HOGAR | hogar_id | Hogar | Household identifier |
+| P03 | hogar_role | Persona | Relationship to household head |
+| FEX | peso | Persona | Population weight |
+
+See `openfisca_paraguay_data/correspondances.py` for the complete mapping.
+
+## Output
+
+The package generates parquet files stored in the openfisca-data-manager data directory (typically `~/.local/share/openfisca-data-manager/ (or the directory set in config.ini)`):
+
+- Collection: `openfisca_paraguay`
+- Survey name: `openfisca_paraguay_{period}` (e.g., `openfisca_paraguay_2022-Q1`)
+- Entities: `persona`, `hogar`, `familia`
+
+## Data Structure
+
+### Entities
+
+- **Persona**: Individual-level data (age, sex, income, etc.)
+- **Hogar**: Household-level data
+- **Familia**: Family-level data (currently same as Hogar)
+
+### Period Format
+
+Periods are identified as `YYYY-QN` where QN is the quarter (Q1-Q4):
+- `2022-Q1`: Q1 2022 (January-March)
+- `2022-Q2`: Q2 2022 (April-June)
+- `2022-Q3`: Q3 2022 (July-September)
+- `2022-Q4`: Q4 2022 (October-December)
+
+## Files
+
+- `tools.py`: Functions to load EPHC data from Excel
+- `correspondances.py`: Variable mappings between EPHC and OpenFisca Paraguay
+- `builder.py`: Main script to process data and generate parquet files
+- `__init__.py`: Package initialization and public API
+
+## Next Steps
+
+To use the generated data with OpenFisca Paraguay:
+
+1. Install openfisca-data-manager, openfisca-policy and openfisca-paraguay
+2. Run the builder to generate parquet files
+3. Use openfisca-policy's scenarios to run simulations
+
+Example:
+```python
+from openfisca_paraguay_data.survey_scenario import EHPCSurveyScenario
+
+scenario = EHPCSurveyScenario(period=2025)  # built on openfisca_policy's ReformScenario
+simulation = scenario.simulation
+# Run calculations...
+```

@@ -7,15 +7,24 @@ name = "openfisca-paraguay-data"
 version = "0.1.0"
 description = "Data processing for OpenFisca Paraguay"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = [
-    "openfisca-paraguay",
+    "openfisca-paraguay>=0.5.3,<0.6",
+    "OpenFisca-Data-Manager>=7.7,<8",
+    "OpenFisca-Policy>=7.2,<8",
+    "pandas",
+    "openpyxl",
+    "click",
 ]
+
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]
 include = ["openfisca_paraguay_data*"]
@@ -25,10 +34,19 @@ target-version = "py311"
 format.docstring-code-line-length = 72
 format.docstring-code-format = true
 lint.select = ["ALL"]
+lint.pydocstyle.convention = "google"
 lint.ignore = [
     "ANN", "COM812", "D101", "D102", "D104", "E501", "ERA001", "F403", "F405", "FIX002",
     "I001", "ISC001", "N801", "N805", "N806", "PLR0913", "PLR2004", "PTH100", "PTH118",
     "PTH120", "PTH123", "ARG002", "D100", "RET504", "INP001", "FIX004", "D107", "RUF001",
     "RUF003", "RUF012", "S101", "SLF001", "TD002", "TD003",
+    # Style choices of the inherited code, kept on purpose:
+    "G004",  # f-strings in logging
+    "FBT001", "FBT002",  # boolean positional arguments (click options)
+    "T201",  # print in command-line helpers
+    "TRY003", "EM101", "EM102",  # messages built in the raise
+    "C901", "PLR0912", "PLR0915",  # long loader functions
 ]
-lint.pydocstyle.convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "ARG001", "PT011"]
