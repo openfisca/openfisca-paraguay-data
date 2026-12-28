@@ -1,5 +1,6 @@
 import logging
 
+from openfisca_core.model_api import MONTH, Variable
 from openfisca_core.reforms import Reform
 from openfisca_core.taxbenefitsystems import TaxBenefitSystem
 from openfisca_core.simulations import Simulation
@@ -10,7 +11,40 @@ from openfisca_data_manager.core.dataset import SurveyCollection
 
 from openfisca_paraguay import ParaguayTaxBenefitSystem
 
-paraguay_tax_benefit_system = ParaguayTaxBenefitSystem()
+WEIGHT_VARIABLE_BY_ENTITY = {
+    "persona": "peso_persona",
+    "hogar": "peso_hogar",
+    "familia": "peso_familia",
+}
+
+
+def add_weight_variables(tax_benefit_system: TaxBenefitSystem) -> TaxBenefitSystem:
+    """Declare the survey weights on a tax-benefit system instance (model untouched).
+
+    openfisca-paraguay has no weight variable; following openfisca-policy practice
+    (``weight_variable_by_entity``) they are input variables added to the instance
+    here, in the data package. Idempotent.
+    """
+    for entity_key, name in WEIGHT_VARIABLE_BY_ENTITY.items():
+        if name in tax_benefit_system.variables:
+            continue
+        variable = type(
+            name,
+            (Variable,),
+            {
+                "value_type": float,
+                "entity": next(
+                    e for e in tax_benefit_system.entities if e.key == entity_key
+                ),
+                "label": f"Survey expansion factor ({entity_key})",
+                "definition_period": MONTH,
+            },
+        )
+        tax_benefit_system.add_variable(variable)
+    return tax_benefit_system
+
+
+paraguay_tax_benefit_system = add_weight_variables(ParaguayTaxBenefitSystem())
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -20,6 +54,8 @@ logger = logging.getLogger(__name__)
 class EHPCSurveyScenario(ReformScenario):
     """A scenario for the EPHC (Encuesta Permanente de Hogares Continua) survey in Paraguay."""
 
+    weight_variable_by_entity = WEIGHT_VARIABLE_BY_ENTITY
+
     def __init__(
         self,
         period: int = 2025,
@@ -28,6 +64,7 @@ class EHPCSurveyScenario(ReformScenario):
         used_as_input_variables=None,
         input_dataframes: dict | None = None,
         reform: Reform | None = None,
+        survey_name: str | None = None,
     ):
         super().__init__()
         assert period is not None
@@ -79,7 +116,8 @@ class EHPCSurveyScenario(ReformScenario):
             self.init_from_data(data=data)
             return
 
-        survey_name = f"{collection}_{period}"
+        # Stored surveys are named per quarter (e.g. openfisca_paraguay_2025-Q3)
+        survey_name = survey_name or f"{collection}_{period}"
 
         survey_collection = SurveyCollection.load(
             collection=collection, config_files_directory=default_config_files_directory

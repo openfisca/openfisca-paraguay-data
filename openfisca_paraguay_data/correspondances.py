@@ -7,8 +7,9 @@ EPHC_TO_OPENFISCA = {
     # Demographics
     "P02": ("edad", "persona", None),  # Age
     "P06": ("sexo", "persona", lambda x: x),  # Sex (1=Male, 6=Female)
-    # Income
-    "B01REC": ("salario_bruto", "persona", None),  # Primary job income
+    # Labour income: B01REC is an OCCUPATION CODE, not an income. Income columns
+    # (salario_bruto, salario_imponible_ips, ...) are derived in imputations.py from
+    # B16T/C11T (net monthly pay of employees) — see that module.
     # Identifiers and structure
     "COD_HOGAR": (
         "cod_hogar",
@@ -17,7 +18,10 @@ EPHC_TO_OPENFISCA = {
     ),  # Survey household code (numeric hogar_id is built from it)
     "P03": ("hogar_role_code", "persona", None),  # Relationship to household head
     # Survey metadata
-    "FEX": ("peso", "persona", None),  # Population weight / expansion factor
+    # Expansion factor (column "FEX.2022"; name normalised to upper case on load).
+    # The model has no weight variable: peso_persona / peso_hogar / peso_familia are
+    # declared in survey_scenario.py (weight_variable_by_entity), not in the model.
+    "FEX.2022": ("peso_persona", "persona", None),
     "TRIMESTRE": ("trimestre", "metadata", None),  # Quarter
     "ANIO": ("anio", "metadata", None),  # Year
 }
