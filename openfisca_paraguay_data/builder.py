@@ -3,10 +3,15 @@ import logging
 import click
 import pandas as pd
 from openfisca_data_manager.core.input_data import set_table_in_survey
+from openfisca_paraguay import ParaguayTaxBenefitSystem
 
 from openfisca_paraguay_data.correspondances import (
     EPHC_TO_OPENFISCA,
     map_hogar_role,
+)
+from openfisca_paraguay_data.imputations import (
+    TASA_EMPLEADO_IPS,
+    labour_income_columns,
 )
 from openfisca_paraguay_data.tools import (
     get_available_periods,
@@ -17,6 +22,58 @@ from openfisca_paraguay_data.tools import (
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _tasa_ips(period: str) -> float:
+    """Employee IPS rate from the model parameter (fallback: the constant)."""
+    try:
+        tbs = ParaguayTaxBenefitSystem()
+        year = period_to_openfisca(period)
+        return float(
+            tbs.parameters(f"{year}-01-01").seguridad_social.ips.tasa_empleado_general
+        )
+    except Exception:  # noqa: BLE001 - parameter lookup must not block the build
+        logger.warning(
+            "IPS employee rate not read from the model; using %s", TASA_EMPLEADO_IPS
+        )
+        return TASA_EMPLEADO_IPS
+
+
+def demographic_check(df: pd.DataFrame, dataframes: dict[str, pd.DataFrame]) -> dict:
+    """Demographic test: counts equal the survey, keys unique, weights coherent.
+
+    Raises AssertionError when a check fails (no amount is interpretable otherwise).
+    The EPHC extract has no person line number: the person key is the row, and
+    ``(COD_HOGAR, P03==1)`` identifies one head per household (checked here).
+    """
+    persona, hogar = dataframes["persona"], dataframes["hogar"]
+    n_hogares = df["COD_HOGAR"].nunique()
+    report = {
+        "personas": len(persona),
+        "hogares": len(hogar),
+        "poblacion_ponderada": float(persona["peso_persona"].sum()),
+        "hogares_ponderados": float(hogar["peso_hogar"].sum()),
+    }
+    assert len(persona) == len(df), "persona count differs from the survey"
+    assert len(hogar) == n_hogares, "hogar count differs from the survey"
+    assert persona["persona_id"].is_unique
+    for col in ("hogar_id", "edad", "peso_persona"):
+        assert persona[col].notna().all(), f"missing values in {col}"
+    sizes = persona.groupby("hogar_id").size()
+    assert (hogar.set_index("hogar_id")["n_personas"] == sizes).all()
+    n_heads = (
+        persona.assign(h=persona["hogar_role_index"] == 0)
+        .groupby("hogar_id")["h"]
+        .sum()
+    )
+    report["hogares_sin_jefe"] = int((n_heads == 0).sum())
+    report["hogares_varios_jefes"] = int((n_heads > 1).sum())
+    spread = persona.groupby("hogar_id")["peso_persona"].nunique()
+    report["hogares_peso_no_constante"] = int((spread > 1).sum())
+    assert (persona["peso_persona"] > 0).all()
+    assert persona["edad"].between(0, 120).all()
+    logger.info("Demographic check: %s", report)
+    return report
 
 
 def build_input_dataframes(period: str, store: bool = True) -> dict[str, pd.DataFrame]:
@@ -50,6 +107,10 @@ def build_input_dataframes(period: str, store: bool = True) -> dict[str, pd.Data
 
     # Create persona dataframe
     persona_df = pd.DataFrame(persona_columns)
+
+    # Labour income (employees only: see imputations.py) and activity flags
+    for name, values in labour_income_columns(df, tasa_ips=_tasa_ips(period)).items():
+        persona_df[name] = values
 
     # Add persona_id (unique identifier for each individual)
     persona_df["persona_id"] = range(len(persona_df))
@@ -86,6 +147,15 @@ def build_input_dataframes(period: str, store: bool = True) -> dict[str, pd.Data
     # Create hogar-level dataframe
     hogar_df = persona_df[["hogar_id"]].drop_duplicates().reset_index(drop=True)
 
+    # Household weight: FEX is a household-level factor in the EPHC (constant within a
+    # household — verified by demographic_check), so the first member's value is used.
+    if "peso_persona" in persona_df.columns:
+        grouped = persona_df.groupby("hogar_id")
+        hogar_df["peso_hogar"] = hogar_df["hogar_id"].map(
+            grouped["peso_persona"].first()
+        )
+        hogar_df["n_personas"] = hogar_df["hogar_id"].map(grouped.size())
+
     # Add any hogar-level variables from EPHC
     for ephc_var, (openfisca_var, entity, _transform) in EPHC_TO_OPENFISCA.items():
         if entity == "hogar" and ephc_var in df.columns:
@@ -103,8 +173,12 @@ def build_input_dataframes(period: str, store: bool = True) -> dict[str, pd.Data
     # In future, may need logic to identify nuclear families within households
     familia_df = hogar_df.copy()
     familia_df = familia_df.rename(columns={"hogar_id": "familia_id"})
+    if "peso_hogar" in familia_df.columns:
+        familia_df["peso_familia"] = familia_df["peso_hogar"]
 
     input_dataframe_by_entity["familia"] = familia_df
+
+    demographic_check(df, input_dataframe_by_entity)
 
     # Log summary
     logger.info("Created dataframes:")

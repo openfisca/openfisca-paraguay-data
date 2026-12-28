@@ -148,5 +148,7 @@ def get_ephc_data(period):
     except Exception:
         logger.exception(f"Error loading data for period {period}")
         raise
+    # Column names differ in case across sheets (e.g. "FEX.2022" / "fex.2022")
+    df.columns = [str(c).strip().upper() for c in df.columns]
     logger.info(f"Loaded {len(df)} records with {len(df.columns)} columns")
     return df

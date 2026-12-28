@@ -19,8 +19,14 @@ def fake_ephc(period):
             "P02": [45, 12, 70],
             "P03": [1, 3, 1],
             "P06": [1, 6, 6],
-            "B01REC": [3_000_000.0, 0.0, 1_500_000.0],
-            "FEX": [100.0, 100.0, 250.0],
+            "B12": [2, None, 1],
+            "B10": [1, None, 1],
+            "B11": [1, None, 2],
+            "B16T": [2_730_000.0, None, 1_260_000.0],
+            "C09": [None, None, 4],
+            "C11T": [None, None, 99999999999.0],
+            "PEAA": [1, 3, 1],
+            "FEX.2022": [100.0, 100.0, 250.0],
         }
     )
 
@@ -59,7 +65,16 @@ def test_build_input_dataframes(monkeypatch):
     persona = dataframes["persona"]
     assert len(persona) == 3
     assert persona["edad"].tolist() == [45, 12, 70]
-    assert persona["salario_bruto"].tolist() == [3_000_000.0, 0.0, 1_500_000.0]
+    # household 1: private employee contributing to IPS, net 2 730 000 -> gross 3 000 000
+    # household 2: public employee on the caja fiscal (16 %), net 1 260 000 -> 1 500 000
+    assert persona["salario_bruto"].round().tolist() == [3_000_000, 0, 1_500_000]
+    assert persona["salario_imponible_ips"].round().tolist() == [3_000_000, 0, 0]
+    assert persona["cotiza_ips"].tolist() == [True, False, False]
+    assert persona["cotiza_caja_fiscal"].tolist() == [False, False, True]
+    assert persona["peso_persona"].tolist() == [100.0, 100.0, 250.0]
+    assert dataframes["hogar"]["peso_hogar"].tolist() == [100.0, 250.0]
+    assert dataframes["hogar"]["n_personas"].tolist() == [2, 1]
+    assert dataframes["familia"]["peso_familia"].tolist() == [100.0, 250.0]
     assert persona["hogar_id"].tolist() == [0, 0, 1]
     assert persona["hogar_role"].tolist() == ["jefe", "miembro", "jefe"]
     assert len(dataframes["hogar"]) == 2
@@ -73,3 +88,37 @@ def test_hogar_ids_match_persona(monkeypatch):
     assert sorted(dataframes["hogar"]["hogar_id"]) == sorted(
         set(dataframes["persona"]["hogar_id"])
     )
+
+
+def test_b01rec_is_not_an_income(monkeypatch):
+    # B01REC is the occupation code: it must never feed salario_bruto.
+    def with_code(period):
+        df = fake_ephc(period)
+        df["B01REC"] = [999_999, 1, 2]
+        return df
+
+    monkeypatch.setattr(builder, "get_ephc_data", with_code)
+    persona = builder.build_input_dataframes(period="2024-Q3", store=False)["persona"]
+    assert persona["salario_bruto"].round().tolist() == [3_000_000, 0, 1_500_000]
+
+
+def test_undeclared_sentinel_is_not_a_wage(monkeypatch):
+    def sentinel(period):
+        df = fake_ephc(period)
+        df.loc[0, "B16T"] = 99999999999.0
+        return df
+
+    monkeypatch.setattr(builder, "get_ephc_data", sentinel)
+    persona = builder.build_input_dataframes(period="2024-Q3", store=False)["persona"]
+    assert persona["salario_bruto"].iloc[0] == 0
+    assert persona["salario_no_declarado"].tolist() == [True, False, False]
+
+
+def test_column_names_are_case_normalised(monkeypatch):
+    monkeypatch.setattr(tools, "get_ephc_file_path", lambda: "x.xlsx")
+    monkeypatch.setattr(
+        pd,
+        "read_excel",
+        lambda *_args, **_kwargs: pd.DataFrame({"fex.2022": [1.0], " P02": [3]}),
+    )
+    assert list(tools.get_ephc_data("2024-Q1").columns) == ["FEX.2022", "P02"]

@@ -130,3 +130,21 @@ scenario = EHPCSurveyScenario(period=2025)  # built on openfisca_policy's Reform
 simulation = scenario.simulation
 # Run calculations...
 ```
+
+## Income columns, weights and limits (EPHC extract `3 EPHC_22-I to 25-III.xlsx`)
+
+* **Weight**: column `FEX.2022` (case varies across sheets, names are upper-cased on load) →
+  `peso_persona`; `peso_hogar`/`peso_familia` = household factor (constant within a household).
+  The model has no weight variable: they are declared on the tax-benefit-system instance in
+  `survey_scenario.py` (`weight_variable_by_entity`), the model is untouched.
+* **`B01REC` is an occupation code, not an income.** Wages come from `B16T` (main) and `C11T`
+  (secondary): *net* monthly pay of **employees only** (`B12`/`C09` = 1 public, 2 private, 6 domestic).
+  Gross-up: ÷(1−9 %) for declared IPS contributors (`B10=1, B11=1`; rate read from the model),
+  ÷(1−16 %) for the caja fiscal (`B11=2`; Ley 2345/2003, **to be verified**), none otherwise.
+  `salario_imponible_ips` is supplied so that only IPS contributors are assessed.
+  Aguinaldo/overtime (`B18*`, `C13*`) and employees abroad (`B12=7`) are left out.
+* **Absent from the extract** (module E01…, not in the workbook): income of employers and
+  own-account workers (`ingreso_laboral_independiente` is not built), pensions received
+  (`tiene_jubilacion`), Tekoporá received, disability, pregnancy, indigenous status, rents/dividends.
+* No person line number in the extract: the person key is the row (`persona_id`).
+* `python examples/agregados.py 2025-Q3` prints weighted aggregates of a stored quarter.
