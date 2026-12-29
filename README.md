@@ -146,5 +146,11 @@ simulation = scenario.simulation
 * **Absent from the extract** (module E01…, not in the workbook): income of employers and
   own-account workers (`ingreso_laboral_independiente` is not built), pensions received
   (`tiene_jubilacion`), Tekoporá received, disability, pregnancy, indigenous status, rents/dividends.
+* **Interest (decision Q320 a, 29-12-2026)**: when the income module brings household interest, it goes to
+  `ingreso_intereses_depositos_exonerados` (Ley 6380/2019, art. 56 num. 12: deposits in banks, finance
+  companies, cooperatives and mutuals; exempt, outside the IRP-RGC base; model ≥ 0.8.6), not to
+  `ingreso_intereses` (taxed). Limit: the EPHC does not separate deposits from other investments, so interest
+  from taxed placements is treated as exempt. Today the extract has no interest at all: the IRP-RGC aggregate
+  is unchanged by this rule.
 * No person line number in the extract: the person key is the row (`persona_id`).
 * `python examples/agregados.py 2025-Q3` prints weighted aggregates of a stored quarter.
