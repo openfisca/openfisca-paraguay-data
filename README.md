@@ -91,6 +91,24 @@ The package generates parquet files stored in the openfisca-data-manager data di
 - Survey name: `openfisca_paraguay_{period}` (e.g., `openfisca_paraguay_2022-Q1`)
 - Entities: `persona`, `hogar`, `familia`
 
+### Lab production (outside `~/data`)
+
+```bash
+python -m openfisca_paraguay_data.produire --period 2025-Q3
+```
+
+Builds one quarter without touching the data-manager collection and writes, under
+`$PUBLIC_POLICY_LABS_DATA` (default `~/.local/share/public-policy-labs`):
+
+    ephc/paraguay-<period>/<YYYYMMDD-HHMM>_<commit>/
+        persona_<year>.parquet  hogar_<year>.parquet  familia_<year>.parquet
+        fiche.json       # source path, size and SHA256, sheet, package versions and commit, output SHA256, counts
+        PROVENANCE.md    # same, in prose, with the limits and the distribution rule
+
+A root under `~/data` is refused (read-only microdata). The source spreadsheet is a transmitted, reworked copy, not an
+INE release: the production is for the protected lab (Keycloak) only. The lab adapter
+(public-policy-labs/paraguay) reads the latest production of `2025-Q3`.
+
 ## Data Structure
 
 ### Entities
